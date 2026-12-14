@@ -246,11 +246,13 @@ public final class Auth {
      * @return 签名是否正确
      */
     public boolean isValidCallback(String originAuthorization, Request callback) {
-        if (callback == null) {
+        if (callback == null || originAuthorization == null) {
             return false;
         }
 
-        String authorization = "";
+        // A header that starts with neither prefix cannot be one of our signatures: reading it
+        // as an empty string made an empty or foreign Authorization compare equal and pass.
+        String authorization;
         if (originAuthorization.startsWith(QINIU_AUTHORIZATION_PREFIX)) {
             authorization = QINIU_AUTHORIZATION_PREFIX + signQiniuAuthorization(callback.url, callback.method, callback.body, callback.header);
         } else if (originAuthorization.startsWith(QBOX_AUTHORIZATION_PREFIX)) {
@@ -259,6 +261,8 @@ public final class Auth {
                 contentType = callback.header.get(HTTP_HEADER_KEY_CONTENT_TYPE);
             }
             authorization = QBOX_AUTHORIZATION_PREFIX + signRequest(callback.url, callback.body, contentType);
+        } else {
+            return false;
         }
         return authorization.equals(originAuthorization);
     }
