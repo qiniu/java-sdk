@@ -127,6 +127,20 @@ public class AuthTest {
 
     @Test
     @Tag("UnitTest")
+    public void testCallbackNeedsAKnownPrefix() {
+        Headers headers = new Headers.Builder().add("Content-Type", "application/json").build();
+        byte[] body = "{}".getBytes(Charset.forName("UTF-8"));
+        Auth.Request callback = new Auth.Request("http://www.qiniu.com/callback", "GET", headers, body);
+
+        // An empty Authorization header matches neither prefix, so it must not verify.
+        assertFalse(TestConfig.dummyAuth.isValidCallback("", callback));
+        // Nor may a header with another scheme pass.
+        assertFalse(TestConfig.dummyAuth.isValidCallback("Bearer token", callback));
+        assertFalse(TestConfig.dummyAuth.isValidCallback(null, callback));
+    }
+
+    @Test
+    @Tag("UnitTest")
     public void testSignQiniu() {
         // copy from go sdk
         // https://github.com/qiniu/api.v7/blob/master/auth/credentials_test.go
